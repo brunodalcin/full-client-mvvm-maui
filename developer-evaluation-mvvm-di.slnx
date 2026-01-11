@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="developer-evaluation-mvvm-di.Tests/developer-evaluation-mvvm-di.Tests.csproj" Id="905e89f3-9449-4c24-9478-383159d5c993" />
+  <Project Path="developer-evaluation-mvvm-di/developer-evaluation-mvvm-di.csproj" />
+</Solution>
