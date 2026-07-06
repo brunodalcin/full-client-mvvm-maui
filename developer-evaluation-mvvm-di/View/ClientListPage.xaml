@@ -7,78 +7,99 @@
              x:DataType="viewmodel:ClientListViewModel"
              Title="{Binding Title}">
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="6*" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <Grid BackgroundColor="#F6F8FB" Padding="24">
+        <Grid RowDefinitions="Auto,*" RowSpacing="18" MaximumWidthRequest="1000" HorizontalOptions="Center">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Clients" FontSize="28" FontAttributes="Bold" />
+                    <Label Text="Create, import and manage registered clients." TextColor="{StaticResource Gray}" />
+                </VerticalStackLayout>
 
-        <Grid Grid.Column="1" RowDefinitions="70, 50, *">
+                <HorizontalStackLayout Grid.Column="1" Spacing="10" VerticalOptions="Center">
+                    <Button
+                        Text="Import"
+                        Padding="16,10"
+                        Command="{Binding ImportClientsCommand}">
+                        <Button.ImageSource>
+                            <FontImageSource Glyph="&#xf56f;" />
+                        </Button.ImageSource>
+                    </Button>
 
-            <Button Grid.Row="0"
-                Text="Add Client"
-                WidthRequest="200"
-                Margin="5"
-                Command="{Binding AddClientCommand}">
-                <Button.ImageSource>
-                    <FontImageSource Color="Black" Glyph="&#xf067;" />
-                </Button.ImageSource>
-            </Button>
-
-            <Grid Grid.Row="1" Style="{StaticResource MainGrid}" ColumnDefinitions="1*, 2*, 2*, 1*, 3*, 0.8*, 0.8*">
-                <Label Grid.Column="0" Text="ID" FontAttributes="Bold" VerticalOptions="Center" HorizontalOptions="Center"/>
-                <Label Grid.Column="1" Text="Name" FontAttributes="Bold" VerticalOptions="Center"/>
-                <Label Grid.Column="2" Text="LastName" FontAttributes="Bold" VerticalOptions="Center"/>
-                <Label Grid.Column="3" Text="Age" FontAttributes="Bold" VerticalOptions="Center" HorizontalOptions="Center"/>
-                <Label Grid.Column="4" Text="Address" FontAttributes="Bold" VerticalOptions="Center"/>
+                    <Button
+                        Text="Add Client"
+                        Padding="16,10"
+                        Command="{Binding AddClientCommand}">
+                        <Button.ImageSource>
+                            <FontImageSource Glyph="&#xf067;" />
+                        </Button.ImageSource>
+                    </Button>
+                </HorizontalStackLayout>
             </Grid>
 
-            <CollectionView Grid.Row="2" 
-                            ItemsSource="{Binding Clients}"
-                            SelectionMode="Single"
-                            x:Name="ClientsCollection">
+            <Border Grid.Row="1"
+                    BackgroundColor="White"
+                    Stroke="#E6EAF0"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="12">
+                <CollectionView ItemsSource="{Binding Clients}"
+                                SelectionMode="None"
+                                x:Name="ClientsCollection">
 
-                <CollectionView.EmptyView>
-                    <Label Text="No clients were registered!"
-                           TextColor="White"
-                           HorizontalOptions="Center"
-                           VerticalOptions="Center"
-                           FontSize="20"
-                           FontAttributes="Bold"
-                           Padding="50" />
-                </CollectionView.EmptyView>
+                    <CollectionView.EmptyView>
+                        <VerticalStackLayout Padding="40" Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="No clients yet" FontSize="18" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                            <Label Text="Add a client or import a file to get started." TextColor="{StaticResource Gray}" HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </CollectionView.EmptyView>
 
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="model:Client">
-                        <Grid ColumnDefinitions="1*, 2*, 2*, 1*, 3*, 0.8*, 0.8*" Padding="5"
-                              RowDefinitions="auto"
-                              Style="{StaticResource DataGrid}">
-                            <Label Grid.Column="0" Text="{Binding ID}" VerticalOptions="Center" HorizontalOptions="Center"/>
-                            <Label Grid.Column="1" Text="{Binding Name}" VerticalOptions="Center"/>
-                            <Label Grid.Column="2" Text="{Binding LastName}" VerticalOptions="Center"/>
-                            <Label Grid.Column="3" Text="{Binding Age}" VerticalOptions="Center" HorizontalOptions="Center"/>
-                            <Label Grid.Column="4" Text="{Binding Address}" VerticalOptions="Center"/>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="model:Client">
+                            <Border Margin="0,0,0,8"
+                                    Padding="14"
+                                    BackgroundColor="#FBFCFE"
+                                    Stroke="#EEF1F5"
+                                    StrokeShape="RoundRectangle 10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label FontSize="16" FontAttributes="Bold">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{Binding Name}" />
+                                                    <Span Text=" " />
+                                                    <Span Text="{Binding LastName}" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
 
-                            <ImageButton Grid.Column="5"
-                                     Command="{Binding Source={x:Reference ClientsCollection}, Path=BindingContext.UpdateClientCommand}"
-                                     CommandParameter="{Binding .}">
-                                <ImageButton.Source>
-                                    <FontImageSource Glyph="&#xf044;" />
-                                </ImageButton.Source>
-                            </ImageButton>
+                                        <HorizontalStackLayout Spacing="14">
+                                            <Label Text="{Binding Age, StringFormat='Age: {0}'}" TextColor="{StaticResource Gray}" />
+                                            <Label Text="{Binding Address}" TextColor="{StaticResource Gray}" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
 
-                            <ImageButton Grid.Column="6"
-                                     Command="{Binding Source={x:Reference ClientsCollection}, Path=BindingContext.DeleteClientCommand}"
-                                     CommandParameter="{Binding .}">
-                                <ImageButton.Source>
-                                    <FontImageSource Glyph="&#xf1f8;" />
-                                </ImageButton.Source>
-                            </ImageButton>
-                        </Grid>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+                                    <HorizontalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                        <ImageButton
+                                            Command="{Binding Source={x:Reference ClientsCollection}, Path=BindingContext.UpdateClientCommand}"
+                                            CommandParameter="{Binding .}">
+                                            <ImageButton.Source>
+                                                <FontImageSource Glyph="&#xf044;" />
+                                            </ImageButton.Source>
+                                        </ImageButton>
+
+                                        <ImageButton
+                                            Command="{Binding Source={x:Reference ClientsCollection}, Path=BindingContext.DeleteClientCommand}"
+                                            CommandParameter="{Binding .}">
+                                            <ImageButton.Source>
+                                                <FontImageSource Glyph="&#xf1f8;" />
+                                            </ImageButton.Source>
+                                        </ImageButton>
+                                    </HorizontalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Border>
         </Grid>
     </Grid>
 

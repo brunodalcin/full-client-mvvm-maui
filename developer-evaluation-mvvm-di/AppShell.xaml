@@ -11,7 +11,4 @@
         Title="Home"
         ContentTemplate="{DataTemplate view:ClientListPage}"  />
 
-    <ShellContent ContentTemplate="{DataTemplate view:ClientDetailPage}" />
-
-
 </Shell>

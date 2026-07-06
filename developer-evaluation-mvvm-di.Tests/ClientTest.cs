@@ -8,16 +8,18 @@ namespace developer_evaluation_mvvm_di.Tests;
 public class ClientTests
 {
     private readonly FakeClientService _fakeService;
-    private readonly ObservableCollection<Client> _clientList;
+    private readonly FakeDialogService _dialogService;
+    private readonly FakeNavigationService _navigationService;
 
     public ClientTests()
     {
         _fakeService = new FakeClientService();
-        _clientList = new ObservableCollection<Client>();
+        _dialogService = new FakeDialogService();
+        _navigationService = new FakeNavigationService();
     }
     private ClientDetailViewModel CreateDetailVm()
     {
-        return new ClientDetailViewModel(_fakeService, _clientList);
+        return new ClientDetailViewModel(_fakeService, _dialogService, _navigationService);
     }
 
     [Theory]
@@ -27,11 +29,11 @@ public class ClientTests
     [InlineData("Bruno", null, 24, "A Street", "LastName is mandatory")]
     [InlineData("Bruno1", "Dalcin", 24, "A Street", "Name cannot contain numbers or special characters")]
     [InlineData("Bruno", "Dalcin", 101, "A Street", "Age must be between 1 and 100")]
-    public void Validation_ShouldFindSpecificError_WhenDataIsInvalid(string name, string lastName, int age, string address, string expectedError)
+    public void Validation_ShouldFindSpecificError_WhenDataIsInvalid(string? name, string? lastName, int age, string address, string expectedError)
     {
         var vm = CreateDetailVm();
-        vm.Name = name;
-        vm.LastName = lastName;
+        vm.Name = name!;
+        vm.LastName = lastName!;
         vm.Age = age;
         vm.Address = address;
 
@@ -65,7 +67,13 @@ public class ClientTests
     public async Task Full_Lifecycle_Test()
     {
         var fakeService = new FakeClientService();
-        var vm = new ClientListViewModel(fakeService);
+        var vm = new ClientListViewModel(
+            fakeService,
+            new FakeClientImportService(),
+            new FakeNavigationService(),
+            new FakeDialogService(),
+            new FakeFilePickerService(),
+            new FakeImportOptionsDialogService());
         var testClient = new Client { Name = "Test", LastName = "User", Age=20, Address="A Street" };
 
         // CREATE

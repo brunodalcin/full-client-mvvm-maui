@@ -1,58 +1,132 @@
-﻿using developer_evaluation_mvvm_di.Model;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using developer_evaluation_mvvm_di.Model;
 using developer_evaluation_mvvm_di.Services;
-using developer_evaluation_mvvm_di.View;
+using developer_evaluation_mvvm_di.Services.ClientImport;
 using System.Collections.ObjectModel;
 
 namespace developer_evaluation_mvvm_di.ViewModel
 {
-    public partial class ClientListViewModel
+    public partial class ClientListViewModel : ObservableObject
     {
         private readonly IClientService clientService;
+        private readonly IClientImportService clientImportService;
+        private readonly INavigationService navigationService;
+        private readonly IDialogService dialogService;
+        private readonly IFilePickerService filePickerService;
+        private readonly IImportOptionsDialogService importOptionsDialogService;
+
+        public string Title { get; } = "Clients";
+
         public ObservableCollection<Client> Clients { get; } = new();
-        public Client SelectedClient { get; set; }
-        public bool IsEditMode { get; set; }
-        public bool IsClientFormVisible { get; set; }
-        public Command GetClientsCommand { get; }
-        public Command AddClientCommand { get; }
-        public Command UpdateClientCommand { get; }
-        public Command DeleteClientCommand { get; }
-        public ClientListViewModel(IClientService clientService)
+
+        [ObservableProperty]
+        private Client? selectedClient;
+
+        [ObservableProperty]
+        private bool isEditMode;
+
+        [ObservableProperty]
+        private bool isClientFormVisible;
+
+        public ClientListViewModel(
+            IClientService clientService,
+            IClientImportService clientImportService,
+            INavigationService navigationService,
+            IDialogService dialogService,
+            IFilePickerService filePickerService,
+            IImportOptionsDialogService importOptionsDialogService)
         {
-            this.clientService = clientService;           
+            this.clientService = clientService;
+            this.clientImportService = clientImportService;
+            this.navigationService = navigationService;
+            this.dialogService = dialogService;
+            this.filePickerService = filePickerService;
+            this.importOptionsDialogService = importOptionsDialogService;
+        }
 
-            GetClientsCommand = new Command(async () =>
+        [RelayCommand]
+        private async Task GetClients()
+        {
+            Clients.Clear();
+            var result = await clientService.GetAllAsync();
+
+            foreach (var client in result)
+                Clients.Add(client);
+        }
+
+        [RelayCommand]
+        private Task AddClient()
+        {
+            return navigationService.OpenClientDetailAsync();
+        }
+
+        [RelayCommand]
+        private Task UpdateClient(Client client)
+        {
+            return navigationService.OpenClientDetailAsync(client);
+        }
+
+        [RelayCommand]
+        private async Task DeleteClient(Client? client)
+        {
+            if (client == null) return;
+
+            bool isDeleting = await dialogService.ConfirmAsync(
+                "Delete",
+                $"Are you sure you want to delete the client: {client.Name}?",
+                "OK",
+                "Cancel");
+
+            if (!isDeleting)
+                return;
+
+            await clientService.Delete(client.ID);
+            Clients.Remove(client);
+        }
+
+        [RelayCommand]
+        private async Task ImportClients()
+        {
+            var options = await importOptionsDialogService.ShowAsync();
+            if (options == null)
+                return;
+
+            var fileContent = await filePickerService.PickFileContentAsync(options.Format);
+            if (fileContent == null)
             {
-                Clients.Clear();
-                var result = await clientService.GetAllAsync();
-                foreach (var client in result)
-                    Clients.Add(client);
+                await dialogService.AlertAsync("Import", "No valid import file was selected.", "OK");
+                return;
+            }
+
+            var result = await clientImportService.ImportAsync(new ClientImportRequest
+            {
+                FileContent = fileContent,
+                Options = options
             });
 
-            AddClientCommand = new Command(async () =>
+            if (!result.Success)
             {
-                var vm = new ClientDetailViewModel(clientService, Clients); // DO NOT have 'client' = create
-                await Shell.Current.Navigation.PushModalAsync(new ClientDetailPage(vm));
-            });
+                await dialogService.AlertAsync("Import failed", BuildImportErrorMessage(result), "OK");
+                return;
+            }
 
-            UpdateClientCommand = new Command<Client>(async client =>
-            {
-                var vm = new ClientDetailViewModel(clientService, Clients, client); // have 'client' = edit
-                await Shell.Current.Navigation.PushModalAsync(new ClientDetailPage(vm));
-            });
+            await GetClients();
+            await dialogService.AlertAsync("Import", $"{result.Clients.Count} clients imported successfully.", "OK");
+        }
 
-            DeleteClientCommand = new Command<Client>(async client =>
-            {
-                if (client == null) return;
+        private static string BuildImportErrorMessage(ClientImportResult result)
+        {
+            var errors = result.Errors
+                .Take(10)
+                .Select(error => $"Line {error.LineNumber}: {error.Error}");
 
-                bool isDeleting = await Application.Current.MainPage.DisplayAlert("Delete",
-                    $"Are you sure you want to delete the client: {client.Name}?", "OK", "Cancel");
+            var message = "No clients were imported because the file has invalid lines.\n\n" + string.Join("\n", errors);
 
-                if (!isDeleting)
-                    return;
+            if (result.Errors.Count > 10)
+                message += $"\n...and {result.Errors.Count - 10} more errors.";
 
-                await clientService.Delete(client.ID);
-                Clients.Remove(client);
-            });
+            return message;
         }
     }
 }

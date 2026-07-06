@@ -1,46 +1,60 @@
 ﻿using developer_evaluation_mvvm_di.Data;
 using developer_evaluation_mvvm_di.Model;
 using SQLite;
-using System;
 
 namespace developer_evaluation_mvvm_di.Services
 {
     public class ClientService : IClientService
     {
         private readonly SQLiteAsyncConnection _db;
-        public ClientService()
+        private readonly Lazy<Task> initializeTask;
+
+        public ClientService(DbContext dbContext)
         {
-            _db = DbContext.GetConnection();
-            _db.CreateTableAsync<Client>().Wait();
+            _db = dbContext.Connection;
+            initializeTask = new Lazy<Task>(() => _db.CreateTableAsync<Client>());
         }
 
-
-        public Task<List<Client>> GetAllAsync()
+        public async Task<List<Client>> GetAllAsync()
         {
-            return _db.Table<Client>().ToListAsync();
+            await initializeTask.Value;
+            return await _db.Table<Client>().ToListAsync();
         }
 
-        public Task<Client?> GetByIdAsync(int id)
+        public async Task<Client?> GetByIdAsync(int id)
         {
-            return _db.Table<Client>()
+            await initializeTask.Value;
+            return await _db.Table<Client>()
                 .Where(c => c.ID == id)
                 .FirstOrDefaultAsync();
-           
         }
 
-        public Task Create(Client client)
+        public async Task Create(Client client)
         {
-            return _db.InsertAsync(client);
+            await initializeTask.Value;
+            await _db.InsertAsync(client);
         }
 
-        public Task Update(Client client)
+        public async Task CreateMany(IEnumerable<Client> clients)
         {
-            return _db.UpdateAsync(client);
+            await initializeTask.Value;
+            await _db.RunInTransactionAsync(transaction =>
+            {
+                foreach (var client in clients)
+                    transaction.Insert(client);
+            });
         }
 
-        public Task Delete(int id)
+        public async Task Update(Client client)
         {
-            return _db.DeleteAsync<Client>(id);
+            await initializeTask.Value;
+            await _db.UpdateAsync(client);
+        }
+
+        public async Task Delete(int id)
+        {
+            await initializeTask.Value;
+            await _db.DeleteAsync<Client>(id);
         }
     }
 

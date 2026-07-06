@@ -1,5 +1,6 @@
 ﻿using developer_evaluation_mvvm_di.Data;
 using developer_evaluation_mvvm_di.Services;
+using developer_evaluation_mvvm_di.Services.ClientImport;
 using developer_evaluation_mvvm_di.View;
 using developer_evaluation_mvvm_di.ViewModel;
 using Microsoft.Extensions.Logging;
@@ -23,12 +24,17 @@ namespace developer_evaluation_mvvm_di
 #if DEBUG
             builder.Logging.AddDebug(); 
 #endif
+            builder.Services.AddSingleton<DbContext>();
             builder.Services.AddSingleton<IClientService, ClientService>();
-            builder.Services.AddTransient<DbContext>();
+            builder.Services.AddSingleton<IClientImportService, ClientImportService>();
+            builder.Services.AddSingleton<IDialogService, DialogService>();
+            builder.Services.AddSingleton<INavigationService, NavigationService>();
+            builder.Services.AddSingleton<IFilePickerService, FilePickerService>();
+            builder.Services.AddSingleton<IImportOptionsDialogService, ImportOptionsDialogService>();
 
             //main page          
             builder.Services.AddTransient<ClientListViewModel>();
-            builder.Services.AddSingleton<ClientListPage>();
+            builder.Services.AddTransient<ClientListPage>();
 
             builder.Services.AddTransient<ClientDetailViewModel>();
             builder.Services.AddTransient<ClientDetailPage>();

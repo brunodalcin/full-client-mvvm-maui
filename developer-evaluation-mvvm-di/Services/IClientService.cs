@@ -12,6 +12,7 @@ namespace developer_evaluation_mvvm_di.Services
         Task<List<Client>> GetAllAsync();
         Task<Client?> GetByIdAsync(int id);
         Task Create(Client client);
+        Task CreateMany(IEnumerable<Client> clients);
         Task Update(Client client);
         Task Delete(int id);
     }
