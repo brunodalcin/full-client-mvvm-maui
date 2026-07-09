@@ -1,15 +1,19 @@
-﻿using SQLite;
+﻿using Npgsql;
 
 namespace developer_evaluation_mvvm_di.Data
 {
     public class DbContext
     {
-        public SQLiteAsyncConnection Connection { get; }
+        public string PostgreSqlConnectionString { get; }
 
-        public DbContext()
+        public DbContext(DatabaseOptions databaseOptions)
         {
-            var dbPath = Path.Combine(FileSystem.AppDataDirectory, "clients.db3");
-            Connection = new SQLiteAsyncConnection(dbPath);
+            PostgreSqlConnectionString = databaseOptions.PostgreSqlConnectionString;
+        }
+
+        public NpgsqlConnection CreatePostgreSqlConnection()
+        {
+            return new NpgsqlConnection(PostgreSqlConnectionString);
         }
     }
 }

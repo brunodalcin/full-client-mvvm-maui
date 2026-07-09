@@ -9,6 +9,9 @@ namespace developer_evaluation_mvvm_di
 {
     public static class MauiProgram
     {
+        private const string DefaultPostgreSqlConnectionString = "Host=localhost;Port=5433;Database=clients;Username=postgres;Password=postgres";
+        private const string PostgreSqlConnectionStringEnvironmentVariable = "CLIENTS_DB_CONNECTION";
+
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
@@ -24,7 +27,12 @@ namespace developer_evaluation_mvvm_di
 #if DEBUG
             builder.Logging.AddDebug(); 
 #endif
+            builder.Services.AddSingleton(new DatabaseOptions
+            {
+                PostgreSqlConnectionString = GetPostgreSqlConnectionString()
+            });
             builder.Services.AddSingleton<DbContext>();
+            builder.Services.AddSingleton<IPostgreSqlInitializer, PostgreSqlInitializer>();
             builder.Services.AddSingleton<IClientService, ClientService>();
             builder.Services.AddSingleton<IClientImportService, ClientImportService>();
             builder.Services.AddSingleton<IDialogService, DialogService>();
@@ -40,6 +48,12 @@ namespace developer_evaluation_mvvm_di
             builder.Services.AddTransient<ClientDetailPage>();
 
             return builder.Build();
+        }
+
+        private static string GetPostgreSqlConnectionString()
+        {
+            return Environment.GetEnvironmentVariable(PostgreSqlConnectionStringEnvironmentVariable)
+                ?? DefaultPostgreSqlConnectionString;
         }
     }
 }
