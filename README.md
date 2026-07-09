@@ -1,8 +1,7 @@
 # Customer Management App - .NET MAUI
 
-A simple customer management application built with **.NET MAUI 9**, using **MVVM**, **Dependency Injection**, and local persistence with **SQLite**.
+A simple client management application built with **.NET MAUI 9**, using **MVVM**, **Dependency Injection**, **Dapper**, and **PostgreSQL**.
 
-The goal of this project is to demonstrate a clean and testable structure for creating, editing, deleting, listing, and importing customers.
 
 ## Features
 
@@ -12,7 +11,7 @@ The goal of this project is to demonstrate a clean and testable structure for cr
 - Delete a customer with confirmation.
 - Import customers from `.csv` or `.txt` files.
 - Validate all data before saving.
-- Store data locally with SQLite.
+- Store data in PostgreSQL.
 
 ## Customer Data
 
@@ -58,7 +57,7 @@ Before saving, every line is validated. If any line is invalid, no customers are
 Sample import files are available at:
 
 ```text
-developer-evaluation-mvvm-di/import-samples/
+developer-evaluation-mvvm-di/ImportSamples/
 ```
 
 ## Validation Rules
@@ -73,11 +72,9 @@ The main validation rules are:
 
 ## Architecture
 
-The project follows the **MVVM** pattern:
-
 ```text
 Model/
-  Entities and shared validation rules.
+  Client entity and shared validation rules.
 
 View/
   XAML application screens.
@@ -86,27 +83,52 @@ ViewModel/
   Screen state and commands.
 
 Services/
-  Persistence, navigation, dialogs, file picking, and import services.
+  CRUD services, navigation, dialogs, file picking, and client import.
 
 Data/
-  SQLite connection configuration.
+  PostgreSQL connection setup and database initialization.
 ```
-
-The application uses **Dependency Injection** to decouple ViewModels from concrete implementations.
-
-Examples of abstractions used:
-
-- `IClientService`
-- `IClientImportService`
-- `IDialogService`
-- `INavigationService`
-- `IFilePickerService`
 
 ## Persistence
 
-Customers are stored locally using SQLite through `sqlite-net-pcl`.
+Customers are stored in **PostgreSQL** using:
 
-The database is created automatically in the application data directory.
+- `Npgsql` for database connectivity
+- `Dapper` for SQL mapping
+
+The application creates the `clients` table automatically before the first database operation if it does not exist.
+
+## Docker Database For Local Testing
+
+The application runs locally as a desktop app, while PostgreSQL runs in Docker for local testing.
+
+Start the database:
+
+```bash
+docker compose up -d
+```
+
+Stop the database:
+
+```bash
+docker compose down
+```
+
+The container exposes PostgreSQL on:
+
+```text
+Host: localhost
+Port: 5433
+Database: clients
+Username: postgres
+Password: postgres
+```
+
+To remove the database volume as well:
+
+```bash
+docker compose down -v
+```
 
 ## Tests
 
@@ -117,6 +139,8 @@ The project includes automated tests with **xUnit**, covering:
 - Valid customer import.
 - Import validation errors.
 - Ensuring no customers are saved when imported data contains invalid lines.
+- PostgreSQL database initialization.
+- PostgreSQL CRUD integration.
 
 To run the tests using the base target:
 
@@ -131,6 +155,8 @@ Note: the solution also contains MAUI mobile targets. If Android or iOS SDKs are
 - .NET 9
 - .NET MAUI
 - CommunityToolkit.Mvvm
-- SQLite
+- Dapper
+- Npgsql
+- PostgreSQL
 - xUnit
 - Dependency Injection
