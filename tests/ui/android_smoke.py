@@ -163,7 +163,7 @@ done("searching and opening a client")
 
 write("New interaction", "Called from the UI test")
 tap_at(scroll_to("Log", exact=True))
-see("What happened?")  # the field is cleared once the server accepted it
+see("Call ·")  # the kind and author only appear once the server accepted it
 scroll_to("Called from the UI test")
 shot("06-timeline")
 done("an interaction lands in the timeline")
