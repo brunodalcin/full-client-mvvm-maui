@@ -44,7 +44,7 @@ def nodes():
 
 def find(text, exact=True, field=False):
     for texts, bounds, attributes in nodes():
-        if field and "EditText" not in attributes["class"]:
+        if field and not attributes["class"].endswith(("EditText", "AutoCompleteTextView")):
             continue
         if any(value.lower() == text.lower() if exact else text.lower() in value.lower() for value in texts if value):
             return bounds
