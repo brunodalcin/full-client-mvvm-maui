@@ -9,7 +9,7 @@
              Title="Clients">
   <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12" Padding="16" MaximumWidthRequest="900">
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-      <Label Text="{Binding TotalClients, StringFormat='{0} clients'}" Style="{StaticResource PageTitle}" VerticalOptions="Center" />
+      <Label Text="{Binding Heading}" Style="{StaticResource PageTitle}" VerticalOptions="Center" />
       <Button Grid.Column="1" Text="Import" Style="{StaticResource Secondary}" Command="{Binding ImportCommand}" IsVisible="{Binding CanImport}" />
       <Button Grid.Column="2" Text="Add" Command="{Binding AddClientCommand}" SemanticProperties.Description="Add client" />
     </Grid>

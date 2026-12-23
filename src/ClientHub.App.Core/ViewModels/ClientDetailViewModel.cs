@@ -90,7 +90,7 @@ public sealed partial class ClientDetailViewModel(
 
         var target = Client.Status == ClientStatus.Active ? ClientStatus.Inactive : ClientStatus.Active;
         if (target == ClientStatus.Inactive && OpenFollowUps.Count > 0 &&
-            !await dialogs.ConfirmAsync("Deactivate client", $"This cancels {OpenFollowUps.Count} open follow-up(s).", "Deactivate"))
+            !await dialogs.ConfirmAsync("Deactivate client", $"This cancels {Wording.Count(OpenFollowUps.Count, "open follow-up")}.", "Deactivate"))
             return;
 
         await ChangeAndReloadAsync(() => api.ChangeStatusAsync(_clientId, target));

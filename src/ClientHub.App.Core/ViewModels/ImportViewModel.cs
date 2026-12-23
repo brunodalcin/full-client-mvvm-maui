@@ -30,9 +30,9 @@ public sealed partial class ImportViewModel(IClientHubApi api, INavigator naviga
     public string Summary => Report switch
     {
         null => string.Empty,
-        { Imported: true } => $"{Report.ValidRows} clients imported.",
-        { ErrorCount: 0 } => $"{Report.ValidRows} clients ready to import.",
-        _ => $"{Report.ErrorCount} problem(s) found. Nothing will be imported until they are fixed.",
+        { Imported: true } => $"{Wording.Count(Report.ValidRows, "client")} imported.",
+        { ErrorCount: 0 } => $"{Wording.Count(Report.ValidRows, "client")} ready to import.",
+        _ => $"{Wording.Count(Report.ErrorCount, "problem")} found. Nothing will be imported until every row is right.",
     };
 
     private bool CanImport => File is not null && HasSample;

@@ -155,15 +155,15 @@ shell("input keyevent KEYCODE_BACK")
 
 see("40 clients")
 write("Name or email", "client01")
-see("1 clients")
+see("1 client", exact=True)
 tap_at(see("client01@example.com", exact=True))
 see("Follow-ups")
 shot("05-client")
 done("searching and opening a client")
 
 write("New interaction", "Called from the UI test")
-tap("Log")
-scroll_to("Alice Admin")
+tap_at(scroll_to("Log", exact=True))
+see("What happened?")  # the field is cleared once the server accepted it
 scroll_to("Called from the UI test")
 shot("06-timeline")
 done("an interaction lands in the timeline")

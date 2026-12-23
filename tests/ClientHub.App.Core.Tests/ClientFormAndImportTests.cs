@@ -106,7 +106,7 @@ public class ImportViewModelTests
     {
         var screen = Screen(File);
         await screen.PickFileCommand.ExecuteAsync(null);
-        Assert.Equal("1 clients ready to import.", screen.Summary);
+        Assert.Equal("1 client ready to import.", screen.Summary);
 
         await screen.ImportCommand.ExecuteAsync(null);
 

@@ -43,7 +43,10 @@ public sealed partial class ClientListViewModel : ScreenViewModel
     public partial StatusFilter? Filter { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Heading))]
     public partial int TotalClients { get; private set; }
+
+    public string Heading => Wording.Count(TotalClients, "client");
 
     [ObservableProperty]
     public partial bool HasMore { get; private set; }
