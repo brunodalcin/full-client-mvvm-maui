@@ -60,16 +60,17 @@ public sealed class Client
             CancelPendingFollowUps();
     }
 
-    public Interaction LogInteraction(InteractionType type, string summary, Guid authorId, DateTimeOffset now)
+    public Interaction LogInteraction(InteractionType type, string? summary, Guid authorId, DateTimeOffset now)
     {
         EnsureNotArchived();
 
-        var interaction = new Interaction(Id, type, summary, authorId, now);
+        var text = DomainValidationException.RequireText(summary, nameof(Interaction.Summary), Interaction.MaxSummaryLength);
+        var interaction = new Interaction(Id, type, text, authorId, now);
         _interactions.Add(interaction);
         return interaction;
     }
 
-    public FollowUp ScheduleFollowUp(string title, DateOnly dueOn, Guid assigneeId, DateOnly today)
+    public FollowUp ScheduleFollowUp(string? title, DateOnly dueOn, Guid assigneeId, DateOnly today)
     {
         EnsureNotArchived();
 
@@ -78,7 +79,8 @@ public sealed class Client
         if (dueOn < today)
             throw new DomainRuleException("due_date_in_past", "A follow-up cannot be due in the past.");
 
-        var followUp = new FollowUp(Id, title, dueOn, assigneeId);
+        var text = DomainValidationException.RequireText(title, nameof(FollowUp.Title), FollowUp.MaxTitleLength);
+        var followUp = new FollowUp(Id, text, dueOn, assigneeId);
         _followUps.Add(followUp);
         return followUp;
     }

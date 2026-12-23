@@ -72,6 +72,19 @@ public class ClientTests
     public void Follow_ups_cannot_be_due_in_the_past() =>
         AssertRule("due_date_in_past", () => NewClient().ScheduleFollowUp("Call", Today.AddDays(-1), Agent, Today));
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void Interactions_and_follow_ups_need_text(string? text)
+    {
+        var client = NewClient();
+
+        Assert.Throws<DomainValidationException>(() => client.LogInteraction(InteractionType.Note, text, Agent, Now));
+        Assert.Throws<DomainValidationException>(() => client.ScheduleFollowUp(text, Today, Agent, Today));
+        Assert.Empty(client.Interactions);
+        Assert.Empty(client.FollowUps);
+    }
+
     [Fact]
     public void A_follow_up_becomes_overdue_the_day_after_it_was_due()
     {
