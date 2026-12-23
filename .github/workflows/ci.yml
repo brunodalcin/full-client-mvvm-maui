@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test tests/ClientHub.Domain.Tests
+      - run: dotnet test tests/ClientHub.App.Core.Tests
+      # Starts its own PostgreSQL through Testcontainers.
+      - run: dotnet test tests/ClientHub.Api.Tests
+
+  demo:
+    name: Docker demo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach
+      - name: Sign in with the demo account
+        run: |
+          curl --retry 30 --retry-delay 2 --retry-all-errors --fail --silent http://localhost:8080/health
+          curl --fail --silent --output /dev/null http://localhost:8080/auth/login \
+            --json '{"email":"agent@clienthub.dev","password":"ClientHub#2026"}'
+      - if: failure()
+        run: docker compose logs
+
+  app:
+    name: App (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Android, os: ubuntu-latest, workload: maui-android, platform: net10.0-android }
+          - { name: Windows, os: windows-latest, workload: maui-windows, platform: net10.0-windows10.0.19041.0 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        if: matrix.name == 'Android'
+        with:
+          distribution: microsoft
+          java-version: 21
+      - run: dotnet workload install ${{ matrix.workload }}
+      - run: dotnet build src/ClientHub.App -p:AppPlatform=${{ matrix.platform }}
