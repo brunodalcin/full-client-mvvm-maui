@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ClientHub.App.Core.ViewModels;assembly=ClientHub.App.Core"
+             xmlns:dto="clr-namespace:ClientHub.Contracts;assembly=ClientHub.Contracts"
+             xmlns:controls="clr-namespace:ClientHub.App.Controls"
+             x:Class="ClientHub.App.Pages.ClientFormPage"
+             x:DataType="vm:ClientFormViewModel"
+             Title="{Binding Title}">
+  <ScrollView>
+    <Border Style="{StaticResource Card}" Margin="16" Padding="20" MaximumWidthRequest="560" VerticalOptions="Start">
+      <VerticalStackLayout Spacing="12">
+        <VerticalStackLayout Spacing="2">
+          <Label Text="First name" Style="{StaticResource Muted}" />
+          <Entry Text="{Binding FirstName}" MaxLength="100" SemanticProperties.Description="First name" />
+          <Label Text="{Binding Errors[FirstName]}" Style="{StaticResource Error}" IsVisible="{Binding Errors[FirstName], Converter={StaticResource IsNotNull}}" />
+        </VerticalStackLayout>
+        <VerticalStackLayout Spacing="2">
+          <Label Text="Last name" Style="{StaticResource Muted}" />
+          <Entry Text="{Binding LastName}" MaxLength="100" SemanticProperties.Description="Last name" />
+          <Label Text="{Binding Errors[LastName]}" Style="{StaticResource Error}" IsVisible="{Binding Errors[LastName], Converter={StaticResource IsNotNull}}" />
+        </VerticalStackLayout>
+        <VerticalStackLayout Spacing="2">
+          <Label Text="Email" Style="{StaticResource Muted}" />
+          <Entry Text="{Binding Email}" Keyboard="Email" MaxLength="254" SemanticProperties.Description="Email" />
+          <Label Text="{Binding Errors[Email]}" Style="{StaticResource Error}" IsVisible="{Binding Errors[Email], Converter={StaticResource IsNotNull}}" />
+        </VerticalStackLayout>
+        <VerticalStackLayout Spacing="2">
+          <Label Text="Phone (optional)" Style="{StaticResource Muted}" />
+          <Entry Text="{Binding Phone}" Keyboard="Telephone" MaxLength="30" SemanticProperties.Description="Phone" />
+          <Label Text="{Binding Errors[Phone]}" Style="{StaticResource Error}" IsVisible="{Binding Errors[Phone], Converter={StaticResource IsNotNull}}" />
+        </VerticalStackLayout>
+        <VerticalStackLayout Spacing="2">
+          <Label Text="Birth date" Style="{StaticResource Muted}" />
+          <DatePicker Date="{Binding BirthDate}" SemanticProperties.Description="Birth date" />
+          <Label Text="{Binding Errors[BirthDate]}" Style="{StaticResource Error}" IsVisible="{Binding Errors[BirthDate], Converter={StaticResource IsNotNull}}" />
+        </VerticalStackLayout>
+        <VerticalStackLayout Spacing="2">
+          <Label Text="Address" Style="{StaticResource Muted}" />
+          <Entry Text="{Binding Address}" MaxLength="300" SemanticProperties.Description="Address" />
+          <Label Text="{Binding Errors[Address]}" Style="{StaticResource Error}" IsVisible="{Binding Errors[Address], Converter={StaticResource IsNotNull}}" />
+        </VerticalStackLayout>
+        <controls:ScreenState />
+        <Button Text="Discard my changes and reload" Style="{StaticResource Secondary}" Command="{Binding ReloadCommand}" IsVisible="{Binding IsStale}" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <Button Text="Cancel" Style="{StaticResource Secondary}" Command="{Binding CancelCommand}" />
+          <Button Grid.Column="1" Text="Save" Command="{Binding SaveCommand}" />
+        </Grid>
+      </VerticalStackLayout>
+    </Border>
+  </ScrollView>
+</ContentPage>

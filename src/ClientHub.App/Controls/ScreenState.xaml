@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ClientHub.App.Core.ViewModels;assembly=ClientHub.App.Core"
+             x:Class="ClientHub.App.Controls.ScreenState"
+             x:DataType="vm:ScreenViewModel">
+  <!-- The busy, error and "try again" states that every screen shares. -->
+  <VerticalStackLayout Spacing="8">
+    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="28" SemanticProperties.Description="Loading" />
+    <Border Style="{StaticResource Card}" IsVisible="{Binding HasError}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <Label Text="{Binding ErrorMessage}" Style="{StaticResource Error}" VerticalOptions="Center" />
+        <Button Grid.Column="1" Text="Try again" Style="{StaticResource Secondary}" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" />
+      </Grid>
+    </Border>
+  </VerticalStackLayout>
+</ContentView>
