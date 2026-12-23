@@ -13,6 +13,10 @@ A small CRM for a sales team: a **.NET MAUI** app for Windows and Android, an **
 - CSV import that shows every problem before saving anything
 - Two roles: agents do the daily work, admins also archive and import
 
+| Dashboard | Clients | Client | Dark theme |
+|---|---|---|---|
+| <img src="docs/images/dashboard.png" alt="Dashboard with totals and overdue follow-ups" width="200"> | <img src="docs/images/clients.png" alt="Client list with search, filter and status" width="200"> | <img src="docs/images/client.png" alt="Client details, follow-ups and timeline" width="200"> | <img src="docs/images/dashboard-dark.png" alt="Dashboard in the dark theme" width="200"> |
+
 ## Run it
 
 You need Docker, and the .NET 10 SDK with the MAUI workload for the app.
@@ -94,7 +98,8 @@ The API tests call the real API over a real PostgreSQL, which they start with Te
 set `CLIENTHUB_TEST_DB` to the connection string of a server where they may create databases. They also run
 the app's own API client against the API, so the two cannot drift apart.
 
-There are no automated tests of the screens themselves.
+On every push, CI also uses the Android app in an emulator, tapping and typing through the main screens
+([`android_smoke.py`](tests/ui/android_smoke.py)). The Windows app is built but its screens are not tested.
 
 ## Running the API elsewhere
 
