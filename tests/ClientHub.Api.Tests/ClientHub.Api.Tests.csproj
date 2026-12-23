@@ -13,5 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/ClientHub.Api/ClientHub.Api.csproj" />
+    <ProjectReference Include="../../src/ClientHub.App.Core/ClientHub.App.Core.csproj" />
   </ItemGroup>
 </Project>
