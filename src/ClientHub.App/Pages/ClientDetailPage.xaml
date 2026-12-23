@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ClientHub.App.Core.ViewModels;assembly=ClientHub.App.Core"
+             xmlns:dto="clr-namespace:ClientHub.Contracts;assembly=ClientHub.Contracts"
+             xmlns:controls="clr-namespace:ClientHub.App.Controls"
+             x:Class="ClientHub.App.Pages.ClientDetailPage"
+             x:DataType="vm:ClientDetailViewModel"
+             Title="Client">
+  <ContentPage.Resources>
+    <DataTemplate x:Key="ClosedFollowUp" x:DataType="dto:FollowUpResponse">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,8">
+        <VerticalStackLayout Spacing="2">
+          <Label Text="{Binding Title}" />
+          <Label Text="{Binding DueOn, StringFormat='Due {0:d}'}" Style="{StaticResource Muted}" />
+        </VerticalStackLayout>
+        <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{Binding State, Converter={StaticResource StatusColor}}">
+          <Label Text="{Binding State}" Style="{StaticResource BadgeText}" />
+        </Border>
+      </Grid>
+    </DataTemplate>
+  </ContentPage.Resources>
+
+  <ScrollView>
+    <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="900">
+      <controls:ScreenState />
+
+      <VerticalStackLayout Spacing="16" IsVisible="{Binding Client, Converter={StaticResource IsNotNull}}">
+        <Border Style="{StaticResource Card}">
+          <VerticalStackLayout Spacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <Label Text="{Binding FullName}" Style="{StaticResource PageTitle}" />
+              <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{Binding Client.Status, Converter={StaticResource StatusColor}}">
+                <Label Text="{Binding Client.Status}" Style="{StaticResource BadgeText}" />
+              </Border>
+            </Grid>
+            <Label Text="{Binding Client.Email}" />
+            <Label Text="{Binding Client.Phone}" IsVisible="{Binding Client.Phone, Converter={StaticResource IsNotNull}}" />
+            <Label Text="{Binding Client.Address}" />
+            <Label Text="{Binding Client.Age, StringFormat='{0} years old'}" Style="{StaticResource Muted}" />
+            <FlexLayout Wrap="Wrap" Direction="Row">
+              <Button Text="Edit" Style="{StaticResource Secondary}" Margin="0,4,8,4" Command="{Binding EditCommand}" />
+              <Button Text="{Binding StatusAction}" Style="{StaticResource Secondary}" Margin="0,4,8,4" Command="{Binding ChangeStatusCommand}" />
+              <Button Text="Archive" Style="{StaticResource Danger}" Margin="0,4,8,4" Command="{Binding ArchiveCommand}" IsVisible="{Binding CanArchive}" />
+            </FlexLayout>
+          </VerticalStackLayout>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+          <VerticalStackLayout Spacing="8">
+            <Label Text="Follow-ups" Style="{StaticResource SectionTitle}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding OpenFollowUps}">
+              <BindableLayout.EmptyView>
+                <Label Text="Nothing pending." Style="{StaticResource Muted}" />
+              </BindableLayout.EmptyView>
+              <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="dto:FollowUpResponse">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Padding="0,8">
+                    <VerticalStackLayout Spacing="2">
+                      <Label Text="{Binding Title}" Style="{StaticResource Strong}" />
+                      <Label Style="{StaticResource Muted}">
+                        <Label.Text>
+                          <MultiBinding StringFormat="{}Due {0:d} · {1}">
+                            <Binding Path="DueOn" />
+                            <Binding Path="AssigneeName" />
+                          </MultiBinding>
+                        </Label.Text>
+                      </Label>
+                    </VerticalStackLayout>
+                    <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{Binding State, Converter={StaticResource StatusColor}}">
+                      <Label Text="{Binding State}" Style="{StaticResource BadgeText}" />
+                    </Border>
+                    <Button Grid.Column="2" Text="Done" Style="{StaticResource Secondary}" Command="{Binding CompleteFollowUpCommand, Source={RelativeSource AncestorType={x:Type vm:ClientDetailViewModel}}, x:DataType={x:Type vm:ClientDetailViewModel}}" CommandParameter="{Binding .}" />
+                  </Grid>
+                </DataTemplate>
+              </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding CanSchedule}">
+              <Entry Placeholder="What needs to be done?" Text="{Binding NewFollowUpTitle}" MaxLength="200" SemanticProperties.Description="New follow-up" />
+              <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+                <DatePicker Date="{Binding NewFollowUpDate}" SemanticProperties.Description="Due date" />
+                <Picker Grid.Column="1" Title="Responsible" ItemsSource="{Binding Users}" ItemDisplayBinding="{Binding Name, x:DataType={x:Type dto:UserSummary}}" SelectedItem="{Binding NewFollowUpAssignee}" />
+                <Button Grid.Column="2" Text="Schedule" Command="{Binding ScheduleFollowUpCommand}" />
+              </Grid>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ClosedFollowUps}" BindableLayout.ItemTemplate="{StaticResource ClosedFollowUp}" />
+          </VerticalStackLayout>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+          <VerticalStackLayout Spacing="8">
+            <Label Text="Timeline" Style="{StaticResource SectionTitle}" />
+            <Editor Placeholder="What happened?" Text="{Binding NewInteractionSummary}" AutoSize="TextChanges" MinimumHeightRequest="60" MaxLength="2000" SemanticProperties.Description="New interaction" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <Picker ItemsSource="{Binding InteractionTypes}" SelectedItem="{Binding NewInteractionType}" SemanticProperties.Description="Type of interaction" />
+              <Button Grid.Column="1" Text="Log" Command="{Binding LogInteractionCommand}" />
+            </Grid>
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Client.Interactions}">
+              <BindableLayout.EmptyView>
+                <Label Text="No interactions yet." Style="{StaticResource Muted}" />
+              </BindableLayout.EmptyView>
+              <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="dto:InteractionResponse">
+                  <Grid ColumnDefinitions="3,*" ColumnSpacing="12" Padding="0,8">
+                    <BoxView Color="{AppThemeBinding Light={StaticResource Accent}, Dark={StaticResource AccentDark}}" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                      <Label Style="{StaticResource Muted}">
+                        <Label.Text>
+                          <MultiBinding StringFormat="{}{0} · {1:g} · {2}">
+                            <Binding Path="Type" />
+                            <Binding Path="OccurredAt.LocalDateTime" />
+                            <Binding Path="AuthorName" />
+                          </MultiBinding>
+                        </Label.Text>
+                      </Label>
+                      <Label Text="{Binding Summary}" />
+                    </VerticalStackLayout>
+                  </Grid>
+                </DataTemplate>
+              </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+          </VerticalStackLayout>
+        </Border>
+      </VerticalStackLayout>
+    </VerticalStackLayout>
+  </ScrollView>
+</ContentPage>

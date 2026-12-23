@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ClientHub.App.Core.ViewModels;assembly=ClientHub.App.Core"
+             xmlns:dto="clr-namespace:ClientHub.Contracts;assembly=ClientHub.Contracts"
+             xmlns:controls="clr-namespace:ClientHub.App.Controls"
+             x:Class="ClientHub.App.Pages.LoginPage"
+             x:DataType="vm:LoginViewModel">
+  <ScrollView>
+    <Border Style="{StaticResource Card}" Padding="24" Margin="16" MaximumWidthRequest="400" VerticalOptions="Center">
+      <VerticalStackLayout Spacing="14">
+        <Label Text="ClientHub" Style="{StaticResource PageTitle}" />
+        <Label Text="Sign in to continue." Style="{StaticResource Muted}" />
+        <Entry Placeholder="Email" Text="{Binding Email}" Keyboard="Email" ReturnType="Next" SemanticProperties.Description="Email" />
+        <Entry Placeholder="Password" Text="{Binding Password}" IsPassword="True" ReturnCommand="{Binding LoginCommand}" SemanticProperties.Description="Password" />
+        <controls:ScreenState />
+        <Button Text="Sign in" Command="{Binding LoginCommand}" />
+      </VerticalStackLayout>
+    </Border>
+  </ScrollView>
+</ContentPage>

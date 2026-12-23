@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClientHub.Domain/ClientHub.Domain.csproj" />
+    <Project Path="src/ClientHub.Contracts/ClientHub.Contracts.csproj" />
+    <Project Path="src/ClientHub.Api/ClientHub.Api.csproj" />
+    <Project Path="src/ClientHub.App.Core/ClientHub.App.Core.csproj" />
+    <Project Path="src/ClientHub.App/ClientHub.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClientHub.Domain.Tests/ClientHub.Domain.Tests.csproj" />
+    <Project Path="tests/ClientHub.Api.Tests/ClientHub.Api.Tests.csproj" />
+    <Project Path="tests/ClientHub.App.Core.Tests/ClientHub.App.Core.Tests.csproj" />
+  </Folder>
+</Solution>

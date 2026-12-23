@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Supported: Android and Windows. The Apple heads build on a Mac but nobody has tested them. -->
+    <TargetFrameworks>net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+    <!-- Narrows the build to one platform, so CI installs only what that platform needs.
+         -p:AppPlatform=net10.0 checks the C# and the XAML without any platform SDK, but gives nothing that runs. -->
+    <TargetFrameworks Condition="'$(AppPlatform)' != ''">$(AppPlatform)</TargetFrameworks>
+
+    <OutputType Condition="'$(AppPlatform)' != 'net10.0'">Exe</OutputType>
+    <RootNamespace>ClientHub.App</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+
+    <ApplicationTitle>ClientHub</ApplicationTitle>
+    <ApplicationId>dev.clienthub.app</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <WindowsPackageType>None</WindowsPackageType>
+
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiIcon Include="Resources/AppIcon/appicon.svg" ForegroundFile="Resources/AppIcon/appiconfg.svg" Color="#0F766E" />
+    <MauiSplashScreen Include="Resources/Splash/splash.svg" Color="#0F766E" BaseSize="128,128" />
+    <MauiFont Include="Resources/Fonts/*" />
+  </ItemGroup>
+
+  <!-- dotnet build -p:ApiAddress=https://api.example.com/ points the app at another server. -->
+  <ItemGroup Condition="'$(ApiAddress)' != ''">
+    <AssemblyMetadata Include="ApiAddress" Value="$(ApiAddress)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ClientHub.App.Core/ClientHub.App.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(AppPlatform)' == 'net10.0'">
+    <Compile Remove="Platforms/**/*.cs" />
+  </ItemGroup>
+</Project>

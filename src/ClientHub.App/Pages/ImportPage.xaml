@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ClientHub.App.Core.ViewModels;assembly=ClientHub.App.Core"
+             xmlns:dto="clr-namespace:ClientHub.Contracts;assembly=ClientHub.Contracts"
+             xmlns:controls="clr-namespace:ClientHub.App.Controls"
+             x:Class="ClientHub.App.Pages.ImportPage"
+             x:DataType="vm:ImportViewModel"
+             Title="Import clients">
+  <ScrollView>
+    <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="700">
+      <Border Style="{StaticResource Card}">
+        <VerticalStackLayout Spacing="10">
+          <Label Text="Import from CSV" Style="{StaticResource SectionTitle}" />
+          <Label Text="The first line names the columns, separated by commas or semicolons:" />
+          <Label Text="FirstName, LastName, Email, Phone, BirthDate, Address" Style="{StaticResource Strong}" />
+          <Label Text="Dates as YYYY-MM-DD, up to 5,000 rows, saved as UTF-8. If any row has a problem, nothing is imported." Style="{StaticResource Muted}" />
+          <Button Text="Choose file" Command="{Binding PickFileCommand}" HorizontalOptions="Start" />
+          <Label Text="{Binding File.Name}" IsVisible="{Binding HasFile}" />
+        </VerticalStackLayout>
+      </Border>
+
+      <controls:ScreenState />
+
+      <Border Style="{StaticResource Card}" IsVisible="{Binding Report, Converter={StaticResource IsNotNull}}">
+        <VerticalStackLayout Spacing="8">
+          <Label Text="{Binding Summary}" Style="{StaticResource Strong}" />
+
+          <VerticalStackLayout IsVisible="{Binding HasErrors}" BindableLayout.ItemsSource="{Binding Report.Errors}">
+            <BindableLayout.ItemTemplate>
+              <DataTemplate x:DataType="dto:ImportError">
+                <Label Style="{StaticResource Error}" Padding="0,4">
+                  <Label.Text>
+                    <MultiBinding StringFormat="{}Line {0}: {1}">
+                      <Binding Path="Line" />
+                      <Binding Path="Message" />
+                    </MultiBinding>
+                  </Label.Text>
+                </Label>
+              </DataTemplate>
+            </BindableLayout.ItemTemplate>
+          </VerticalStackLayout>
+
+          <VerticalStackLayout IsVisible="{Binding HasSample}" BindableLayout.ItemsSource="{Binding Report.Sample}">
+            <BindableLayout.ItemTemplate>
+              <DataTemplate x:DataType="dto:ImportRow">
+                <VerticalStackLayout Padding="0,4">
+                  <Label Text="{Binding FullName}" />
+                  <Label Text="{Binding Email}" Style="{StaticResource Muted}" />
+                </VerticalStackLayout>
+              </DataTemplate>
+            </BindableLayout.ItemTemplate>
+          </VerticalStackLayout>
+
+          <Button Text="Import" Command="{Binding ImportCommand}" IsVisible="{Binding HasSample}" />
+          <Button Text="Back to clients" Command="{Binding CloseCommand}" IsVisible="{Binding IsDone}" />
+        </VerticalStackLayout>
+      </Border>
+    </VerticalStackLayout>
+  </ScrollView>
+</ContentPage>

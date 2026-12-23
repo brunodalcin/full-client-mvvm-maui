@@ -1,0 +1,4 @@
+FirstName;LastName;Email;Phone;BirthDate;Address
+Helena;Prado;helena.prado@example.com;;1988-04-12;Av. Paulista, 1000
+H3lena;Prado;not-an-email;;12/04/1988;Av. Paulista, 1000
+Helena;Costa;HELENA.PRADO@example.com;;1990-01-01;Rua A, 10

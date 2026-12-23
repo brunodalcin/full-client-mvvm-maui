@@ -1,162 +1,114 @@
-# Customer Management App - .NET MAUI
+# ClientHub
 
-A simple client management application built with **.NET MAUI 9**, using **MVVM**, **Dependency Injection**, **Dapper**, and **PostgreSQL**.
+[![CI](https://github.com/brunodalcin/full-client-mvvm-maui/actions/workflows/ci.yml/badge.svg)](https://github.com/brunodalcin/full-client-mvvm-maui/actions/workflows/ci.yml)
 
+*[Leia em português](README.pt-BR.md)*
 
-## Features
+A small CRM for a sales team: a **.NET MAUI** app for Windows and Android, an **ASP.NET Core** API and
+**PostgreSQL**, on .NET 10.
 
-- List registered customers.
-- Create a new customer.
-- Edit an existing customer.
-- Delete a customer with confirmation.
-- Import customers from `.csv` or `.txt` files.
-- Validate all data before saving.
-- Store data in PostgreSQL.
+- Clients that move from lead to active to inactive, with search, filter and paging
+- A timeline of calls, emails, meetings and notes
+- Follow-ups with a due date and a person responsible, and a dashboard of what is late
+- CSV import that shows every problem before saving anything
+- Two roles: agents do the daily work, admins also archive and import
 
-## Customer Data
+## Run it
 
-Each customer contains the following fields:
-
-- `Name`
-- `LastName`
-- `Age`
-- `Address`
-
-## Customer Import
-
-The import feature accepts `.csv` and `.txt` files without a header row.
-
-The required field order is:
-
-```text
-Name;LastName;Age;Address
-```
-
-Comma-separated files are also supported:
-
-```text
-Name,LastName,Age,Address
-```
-
-Example using `;`:
-
-```text
-Bruno;Dalcin;24;A Street
-Maria;Silva;30;B Street
-```
-
-Example using `,`:
-
-```text
-Bruno,Dalcin,24,A Street
-Maria,Silva,30,B Street
-```
-
-Before saving, every line is validated. If any line is invalid, no customers are imported.
-
-Sample import files are available at:
-
-```text
-developer-evaluation-mvvm-di/ImportSamples/
-```
-
-## Validation Rules
-
-The main validation rules are:
-
-- `Name` is required.
-- `LastName` is required.
-- `Age` must be between `1` and `100`.
-- `Address` is required.
-- `Name` and `LastName` cannot contain numbers or special characters.
-
-## Architecture
-
-```text
-Model/
-  Client entity and shared validation rules.
-
-View/
-  XAML application screens.
-
-ViewModel/
-  Screen state and commands.
-
-Services/
-  CRUD services, navigation, dialogs, file picking, and client import.
-
-Data/
-  PostgreSQL connection setup and database initialization.
-```
-
-## Persistence
-
-Customers are stored in **PostgreSQL** using:
-
-- `Npgsql` for database connectivity
-- `Dapper` for SQL mapping
-
-The application creates the `clients` table automatically before the first database operation if it does not exist.
-
-## Docker Database For Local Testing
-
-The application runs locally as a desktop app, while PostgreSQL runs in Docker for local testing.
-
-Start the database:
+You need Docker, and the .NET 10 SDK with the MAUI workload for the app.
 
 ```bash
-docker compose up -d
+docker compose up --build
 ```
 
-Stop the database:
+The API is now on <http://localhost:8080> with 40 fictional clients, and its reference is at
+<http://localhost:8080/scalar>.
+
+Start the app from Visual Studio (project `ClientHub.App`), or on Windows:
 
 ```bash
-docker compose down
+dotnet run --project src/ClientHub.App -f net10.0-windows10.0.19041.0
 ```
 
-The container exposes PostgreSQL on:
+| Demo user | Password | Role |
+|---|---|---|
+| `admin@clienthub.dev` | `ClientHub#2026` | Admin |
+| `agent@clienthub.dev` | `ClientHub#2026` | Agent |
 
-```text
-Host: localhost
-Port: 5433
-Database: clients
-Username: postgres
-Password: postgres
+To try the import, sign in as admin and use the files in [`samples/`](samples).
+
+The Android emulator reaches the API on your computer by itself. For a physical phone or another server, build
+with `-p:ApiAddress=https://your-server/`. Outside the emulator, Android requires HTTPS.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  subgraph device [Windows / Android]
+    App["ClientHub.App<br/>pages, device services"] --> Core["ClientHub.App.Core<br/>view models, API client"]
+  end
+  subgraph server [Server]
+    Api["ClientHub.Api<br/>endpoints, EF Core, Dapper"] --> Domain["ClientHub.Domain<br/>rules"]
+    Api --> Db[(PostgreSQL)]
+  end
+  Core -- "HTTPS + JSON" --> Api
+  Core --> Contracts["ClientHub.Contracts"]
+  Api --> Contracts
 ```
 
-To remove the database volume as well:
+Places worth a look:
 
-```bash
-docker compose down -v
-```
+| Topic | Where |
+|---|---|
+| Business rules, free of frameworks | [`Client.cs`](src/ClientHub.Domain/Client.cs), [`ClientDetails.cs`](src/ClientHub.Domain/ClientDetails.cs) |
+| Refresh tokens that rotate, with replay detection | [`SessionIssuer.cs`](src/ClientHub.Api/Auth/SessionIssuer.cs) |
+| Two people editing the same client | [`ClientEndpoints.cs`](src/ClientHub.Api/Features/Clients/ClientEndpoints.cs), [`ClientFormViewModel.cs`](src/ClientHub.App.Core/ViewModels/ClientFormViewModel.cs) |
+| Dashboard in one round trip of SQL | [`DashboardEndpoints.cs`](src/ClientHub.Api/Features/Dashboard/DashboardEndpoints.cs) |
+| Import with quotes, encodings and duplicates handled | [`ImportFile.cs`](src/ClientHub.Api/Features/Import/ImportFile.cs) |
+| Session renewal, retries and errors hidden from the screens | [`HttpClientHubApi.cs`](src/ClientHub.App.Core/Api/HttpClientHubApi.cs) |
+| Search as you type without races | [`ClientListViewModel.cs`](src/ClientHub.App.Core/ViewModels/ClientListViewModel.cs) |
+
+The reasons are in short decision records, and the vocabulary is in the [glossary](GLOSSARY.md):
+
+1. [An API between the app and the database](docs/adr/0001-api-between-app-and-database.md)
+2. [EF Core for the domain, Dapper for the dashboard](docs/adr/0002-ef-core-for-writes-dapper-for-dashboard.md)
+3. [No mediator and no repositories](docs/adr/0003-no-mediator-no-repositories.md)
+4. [The app needs a connection](docs/adr/0004-online-only.md)
+5. [Archiving instead of deleting](docs/adr/0005-archive-instead-of-delete.md)
 
 ## Tests
 
-The project includes automated tests with **xUnit**, covering:
-
-- Customer validation.
-- Basic CRUD lifecycle.
-- Valid customer import.
-- Import validation errors.
-- Ensuring no customers are saved when imported data contains invalid lines.
-- PostgreSQL database initialization.
-- PostgreSQL CRUD integration.
-
-To run the tests using the base target:
-
 ```bash
-dotnet test "developer-evaluation-mvvm-di.Tests/developer-evaluation-mvvm-di.Tests.csproj" -p:TargetFramework=net9.0
+dotnet test tests/ClientHub.Domain.Tests
 ```
 
-Note: the solution also contains MAUI mobile targets. If Android or iOS SDKs are not installed, run the tests using the command above with `TargetFramework=net9.0`.
+```bash
+dotnet test tests/ClientHub.App.Core.Tests
+```
 
-## Technologies
+```bash
+dotnet test tests/ClientHub.Api.Tests
+```
 
-- .NET 9
-- .NET MAUI
-- CommunityToolkit.Mvvm
-- Dapper
-- Npgsql
-- PostgreSQL
-- xUnit
-- Dependency Injection
+The API tests call the real API over a real PostgreSQL, which they start with Testcontainers. Without Docker,
+set `CLIENTHUB_TEST_DB` to the connection string of a server where they may create databases. They also run
+the app's own API client against the API, so the two cannot drift apart.
+
+There are no automated tests of the screens themselves.
+
+## Running the API elsewhere
+
+Outside development the API refuses to start without its own signing key, creates no demo data and does not
+migrate the database unless told to.
+
+| Setting | Purpose |
+|---|---|
+| `ConnectionStrings__ClientHub` | PostgreSQL connection |
+| `Jwt__SigningKey` | At least 32 bytes, kept secret |
+| `Database__MigrateOnStartup` | `true` to apply migrations when starting |
+| `Business__TimeZone` | Decides when a follow-up becomes overdue. Default: `America/Sao_Paulo` |
+
+## Not included
+
+User management, password recovery, offline use and hosting. Users only come from the demo data, so a real
+deployment would need a way to create the first one. iOS and macOS projects exist but have never been tested.

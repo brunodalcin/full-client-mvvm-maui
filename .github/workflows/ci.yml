@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test tests/ClientHub.Domain.Tests
+      - run: dotnet test tests/ClientHub.App.Core.Tests
+      # Starts its own PostgreSQL through Testcontainers.
+      - run: dotnet test tests/ClientHub.Api.Tests
+
+  demo:
+    name: Docker demo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach
+      - name: Sign in with the demo account
+        run: |
+          curl --retry 30 --retry-delay 2 --retry-all-errors --fail --silent http://localhost:8080/health
+          curl --fail --silent --output /dev/null http://localhost:8080/auth/login \
+            --json '{"email":"agent@clienthub.dev","password":"ClientHub#2026"}'
+      - if: failure()
+        run: docker compose logs
+
+  app:
+    name: App (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Android, os: ubuntu-latest, workload: maui-android, platform: net10.0-android }
+          - { name: Windows, os: windows-latest, workload: maui-windows, platform: net10.0-windows10.0.19041.0 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        if: matrix.name == 'Android'
+        with:
+          distribution: microsoft
+          java-version: 21
+      - run: dotnet workload install ${{ matrix.workload }}
+      - run: dotnet build src/ClientHub.App -p:AppPlatform=${{ matrix.platform }}
+
+  ui:
+    name: App in use (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: 21
+      - run: dotnet workload install maui-android
+      # Release, because a debug package needs the development machine to run.
+      - run: dotnet build src/ClientHub.App -c Release -p:AppPlatform=net10.0-android -p:AndroidPackageFormat=apk
+      - run: docker compose up --build --detach
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install src/ClientHub.App/bin/Release/net10.0-android/dev.clienthub.app-Signed.apk
+            python3 tests/ui/android_smoke.py screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots

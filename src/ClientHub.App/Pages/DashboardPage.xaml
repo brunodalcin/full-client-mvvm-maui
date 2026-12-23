@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ClientHub.App.Core.ViewModels;assembly=ClientHub.App.Core"
+             xmlns:dto="clr-namespace:ClientHub.Contracts;assembly=ClientHub.Contracts"
+             xmlns:controls="clr-namespace:ClientHub.App.Controls"
+             x:Class="ClientHub.App.Pages.DashboardPage"
+             x:DataType="vm:DashboardViewModel"
+             Title="Dashboard">
+  <ContentPage.Resources>
+    <DataTemplate x:Key="FollowUpRow" x:DataType="dto:DashboardFollowUp">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,8">
+        <VerticalStackLayout Spacing="2">
+          <VerticalStackLayout.GestureRecognizers>
+            <TapGestureRecognizer Command="{Binding OpenClientCommand, Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, x:DataType={x:Type vm:DashboardViewModel}}" CommandParameter="{Binding ClientId}" />
+          </VerticalStackLayout.GestureRecognizers>
+          <Label Text="{Binding Title}" Style="{StaticResource Strong}" />
+          <Label Style="{StaticResource Muted}">
+            <Label.Text>
+              <MultiBinding StringFormat="{}{0} · {1:d} · {2}">
+                <Binding Path="ClientName" />
+                <Binding Path="DueOn" />
+                <Binding Path="AssigneeName" />
+              </MultiBinding>
+            </Label.Text>
+          </Label>
+        </VerticalStackLayout>
+        <Button Grid.Column="1" Text="Done" Style="{StaticResource Secondary}" VerticalOptions="Center" Command="{Binding CompleteCommand, Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, x:DataType={x:Type vm:DashboardViewModel}}" CommandParameter="{Binding .}" />
+      </Grid>
+    </DataTemplate>
+  </ContentPage.Resources>
+
+  <ScrollView>
+    <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="900">
+      <Grid ColumnDefinitions="*,Auto">
+        <Label Text="{Binding Greeting}" Style="{StaticResource PageTitle}" VerticalOptions="Center" />
+        <Button Grid.Column="1" Text="Sign out" Style="{StaticResource Secondary}" Command="{Binding LogoutCommand}" />
+      </Grid>
+
+      <controls:ScreenState />
+
+      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+        <Border Style="{StaticResource Card}">
+          <VerticalStackLayout>
+            <Label Text="{Binding Data.OverdueCount, FallbackValue='–'}" Style="{StaticResource Figure}" />
+            <Label Text="Overdue follow-ups" Style="{StaticResource Muted}" />
+          </VerticalStackLayout>
+        </Border>
+        <Border Grid.Column="1" Style="{StaticResource Card}">
+          <VerticalStackLayout>
+            <Label Text="{Binding Data.Leads, FallbackValue='–'}" Style="{StaticResource Figure}" />
+            <Label Text="Leads" Style="{StaticResource Muted}" />
+          </VerticalStackLayout>
+        </Border>
+        <Border Grid.Row="1" Style="{StaticResource Card}">
+          <VerticalStackLayout>
+            <Label Text="{Binding Data.Active, FallbackValue='–'}" Style="{StaticResource Figure}" />
+            <Label Text="Active clients" Style="{StaticResource Muted}" />
+          </VerticalStackLayout>
+        </Border>
+        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
+          <VerticalStackLayout>
+            <Label Text="{Binding Data.Inactive, FallbackValue='–'}" Style="{StaticResource Figure}" />
+            <Label Text="Inactive clients" Style="{StaticResource Muted}" />
+          </VerticalStackLayout>
+        </Border>
+      </Grid>
+
+      <HorizontalStackLayout Spacing="8">
+        <Switch IsToggled="{Binding OnlyMine}" SemanticProperties.Description="Show only my follow-ups" />
+        <Label Text="Only my follow-ups" VerticalOptions="Center" />
+      </HorizontalStackLayout>
+
+      <Border Style="{StaticResource Card}">
+        <VerticalStackLayout>
+          <Label Text="Overdue" Style="{StaticResource SectionTitle}" />
+          <VerticalStackLayout BindableLayout.ItemsSource="{Binding Data.Overdue}" BindableLayout.ItemTemplate="{StaticResource FollowUpRow}">
+            <BindableLayout.EmptyView>
+              <Label Text="Nothing is late." Style="{StaticResource Muted}" Padding="0,8" />
+            </BindableLayout.EmptyView>
+          </VerticalStackLayout>
+        </VerticalStackLayout>
+      </Border>
+
+      <Border Style="{StaticResource Card}">
+        <VerticalStackLayout>
+          <Label Text="Next 7 days" Style="{StaticResource SectionTitle}" />
+          <VerticalStackLayout BindableLayout.ItemsSource="{Binding Data.Upcoming}" BindableLayout.ItemTemplate="{StaticResource FollowUpRow}">
+            <BindableLayout.EmptyView>
+              <Label Text="No follow-ups scheduled." Style="{StaticResource Muted}" Padding="0,8" />
+            </BindableLayout.EmptyView>
+          </VerticalStackLayout>
+        </VerticalStackLayout>
+      </Border>
+
+      <Border Style="{StaticResource Card}">
+        <VerticalStackLayout>
+          <Label Text="Recent activity" Style="{StaticResource SectionTitle}" />
+          <VerticalStackLayout BindableLayout.ItemsSource="{Binding Data.RecentActivity}">
+            <BindableLayout.ItemTemplate>
+              <DataTemplate x:DataType="dto:DashboardActivity">
+                <VerticalStackLayout Padding="0,8" Spacing="2">
+                  <Label Text="{Binding ClientName}" Style="{StaticResource Strong}" />
+                  <Label Text="{Binding Summary}" MaxLines="2" LineBreakMode="TailTruncation" />
+                  <Label Style="{StaticResource Muted}">
+                    <Label.Text>
+                      <MultiBinding StringFormat="{}{0} · {1} · {2:g}">
+                        <Binding Path="Type" />
+                        <Binding Path="AuthorName" />
+                        <Binding Path="OccurredAt.LocalDateTime" />
+                      </MultiBinding>
+                    </Label.Text>
+                  </Label>
+                </VerticalStackLayout>
+              </DataTemplate>
+            </BindableLayout.ItemTemplate>
+          </VerticalStackLayout>
+        </VerticalStackLayout>
+      </Border>
+    </VerticalStackLayout>
+  </ScrollView>
+</ContentPage>
