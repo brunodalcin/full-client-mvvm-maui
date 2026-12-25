@@ -13,6 +13,10 @@ Um CRM pequeno para uma equipe de vendas: app **.NET MAUI** para Windows e Andro
 - Importação de CSV que mostra todos os problemas antes de gravar qualquer coisa
 - Dois perfis: agentes fazem o dia a dia; administradores também arquivam e importam
 
+| Painel | Clientes | Cliente | Tema escuro |
+|---|---|---|---|
+| <img src="docs/images/dashboard.png" alt="Painel com totais e follow-ups atrasados" width="200"> | <img src="docs/images/clients.png" alt="Lista de clientes com busca, filtro e status" width="200"> | <img src="docs/images/client.png" alt="Dados do cliente, follow-ups e linha do tempo" width="200"> | <img src="docs/images/dashboard-dark.png" alt="Painel no tema escuro" width="200"> |
+
 ## Como executar
 
 Você precisa do Docker e, para o app, do SDK do .NET 10 com o workload do MAUI.
@@ -68,7 +72,10 @@ dotnet test tests/ClientHub.Api.Tests
 ```
 
 Os testes da API usam um PostgreSQL real, iniciado com Testcontainers. Sem Docker, defina `CLIENTHUB_TEST_DB`
-com a conexão de um servidor onde eles possam criar bancos. Não há testes automáticos das telas.
+com a conexão de um servidor onde eles possam criar bancos.
+
+A cada push, a CI também usa o app Android em um emulador, tocando e digitando nas telas principais
+([`android_smoke.py`](tests/ui/android_smoke.py)). O app Windows é compilado, mas as telas dele não são testadas.
 
 ## Fora do escopo
 
