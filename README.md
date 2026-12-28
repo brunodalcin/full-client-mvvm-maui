@@ -111,7 +111,11 @@ migrate the database unless told to.
 | `ConnectionStrings__ClientHub` | PostgreSQL connection |
 | `Jwt__SigningKey` | At least 32 bytes, kept secret |
 | `Database__MigrateOnStartup` | `true` to apply migrations when starting |
+| `Auth__LoginAttemptsPerMinute` | Login attempts allowed per address. Default: `20` |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` behind a reverse proxy, or everyone shares the proxy's login limit. Only when the API cannot be reached around the proxy |
 | `Business__TimeZone` | Decides when a follow-up becomes overdue. Default: `America/Sao_Paulo` |
+
+The API itself speaks plain HTTP, so put it behind a proxy that provides HTTPS.
 
 ## Not included
 

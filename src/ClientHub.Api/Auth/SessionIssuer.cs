@@ -6,6 +6,7 @@ using ClientHub.Api.Data;
 using ClientHub.Contracts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -27,34 +28,59 @@ public sealed class SessionIssuer(
     public async Task<SessionResponse?> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
     {
         var hash = Hash(refreshToken);
-        var now = timeProvider.GetUtcNow();
+        var token = await FindAsync(hash, cancellationToken);
+        if (token is null)
+            return null;
 
-        // A single conditional update, so two simultaneous uses of one token cannot both win.
+        await using var transaction = await LockFamilyAsync(token.FamilyId, cancellationToken);
+
+        // Only now, holding the lock, is it safe to ask whether the token is still good.
+        var now = timeProvider.GetUtcNow();
         var used = await db.RefreshTokens
             .Where(t => t.TokenHash == hash && t.RevokedAt == null && t.ExpiresAt > now)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), cancellationToken);
-
-        var token = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
-        if (token is null)
-            return null;
 
         if (used == 0)
         {
             logger.LogWarning("Refresh token replayed or expired for user {UserId}; revoking its session", token.UserId);
             await RevokeFamilyAsync(token.FamilyId, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return null;
         }
 
         var user = await users.FindByIdAsync(token.UserId.ToString());
-        return user is null ? null : await IssueAsync(user, token.FamilyId, cancellationToken);
+        if (user is null)
+            return null;
+
+        var session = await IssueAsync(user, token.FamilyId, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return session;
     }
 
     public async Task EndAsync(string refreshToken, CancellationToken cancellationToken)
     {
-        var hash = Hash(refreshToken);
-        var token = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
-        if (token is not null)
-            await RevokeFamilyAsync(token.FamilyId, cancellationToken);
+        var token = await FindAsync(Hash(refreshToken), cancellationToken);
+        if (token is null)
+            return;
+
+        await using var transaction = await LockFamilyAsync(token.FamilyId, cancellationToken);
+        await RevokeFamilyAsync(token.FamilyId, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private Task<RefreshToken?> FindAsync(string hash, CancellationToken cancellationToken) =>
+        db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
+
+    /// <summary>
+    /// Makes whatever happens to one session happen in turn, until the transaction ends. Otherwise a logout or a
+    /// replay could revoke the session just before a simultaneous refresh adds a token to it, which would live on.
+    /// </summary>
+    private async Task<IDbContextTransaction> LockFamilyAsync(Guid familyId, CancellationToken cancellationToken)
+    {
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({familyId.ToString()}, 0))", cancellationToken);
+        return transaction;
     }
 
     private async Task<SessionResponse> IssueAsync(AppUser user, Guid familyId, CancellationToken cancellationToken)

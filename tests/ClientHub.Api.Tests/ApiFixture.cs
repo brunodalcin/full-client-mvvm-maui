@@ -79,6 +79,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:ClientHub", _connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Jwt:SigningKey", "a-key-that-only-exists-in-the-test-suite");
+        builder.UseSetting("Auth:LoginAttemptsPerMinute", "1000"); // Every test signs in from the same address.
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
