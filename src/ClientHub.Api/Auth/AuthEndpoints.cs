@@ -8,11 +8,16 @@ namespace ClientHub.Api.Auth;
 
 public static class AuthEndpoints
 {
+    // Stands in for an account that does not exist, so refusing it takes as long as refusing a real one.
+    private static readonly AppUser Nobody = new() { DisplayName = "Nobody" };
+    private static readonly string NobodysPasswordHash =
+        new PasswordHasher<AppUser>().HashPassword(Nobody, Guid.NewGuid().ToString());
+
     public static void MapAuth(this IEndpointRouteBuilder app)
     {
         var auth = app.MapGroup("/auth").WithTags("Auth").AllowAnonymous();
 
-        auth.MapPost("/login", Login);
+        auth.MapPost("/login", Login).RequireRateLimiting(LoginRateLimit.Policy);
         auth.MapPost("/refresh", Refresh);
         auth.MapPost("/logout", Logout);
     }
@@ -23,12 +28,18 @@ public static class AuthEndpoints
         LoginRequest request, UserManager<AppUser> users, SessionIssuer sessions, CancellationToken cancellationToken)
     {
         var user = await users.FindByEmailAsync(request.Email?.Trim() ?? string.Empty);
+        var password = request.Password ?? string.Empty;
 
-        // Unknown email, wrong password and locked account look the same from outside.
+        // Unknown email, wrong password and locked account look the same from outside. Checking a password is slow
+        // on purpose, so it always happens: skipping it would tell by the clock which emails have an account.
+        var isRight = user is null
+            ? users.PasswordHasher.VerifyHashedPassword(Nobody, NobodysPasswordHash, password) != PasswordVerificationResult.Failed
+            : await users.CheckPasswordAsync(user, password);
+
         if (user is null || await users.IsLockedOutAsync(user))
             return Refused();
 
-        if (!await users.CheckPasswordAsync(user, request.Password ?? string.Empty))
+        if (!isRight)
         {
             await users.AccessFailedAsync(user);
             return Refused();

@@ -102,6 +102,22 @@ public class HttpClientHubApiTests
     }
 
     [Fact]
+    public async Task Logout_wins_over_a_renewal_still_on_its_way()
+    {
+        await Login();
+        _time.Advance(TimeSpan.FromMinutes(15));
+        _server.HoldRefresh = new();
+        var read = _api.GetUsersAsync();
+
+        await _api.LogoutAsync();
+        _server.HoldRefresh.SetResult();
+
+        Assert.Equal(ApiFailure.SessionEnded, (await Assert.ThrowsAsync<ApiException>(() => read)).Failure);
+        Assert.Null(_api.CurrentUser);
+        Assert.Null(_tokens.Token);
+    }
+
+    [Fact]
     public async Task Repeats_failed_reads_but_never_writes()
     {
         await Login();
@@ -152,6 +168,7 @@ public class HttpClientHubApiTests
         public string? LastToken { get; private set; }
         public string? RefusedToken { get; set; }
         public bool RefuseRefresh { get; set; }
+        public TaskCompletionSource? HoldRefresh { get; set; }
         public Func<HttpRequestMessage, bool> Fail { get; set; } = _ => false;
         public Func<HttpResponseMessage>? Answer { get; set; }
 
@@ -170,6 +187,8 @@ public class HttpClientHubApiTests
 
             if (Fail(request))
                 throw new HttpRequestException("no route");
+            if (path == "/auth/refresh" && HoldRefresh is { } hold)
+                await hold.Task;
             if (path == "/auth/refresh" && RefuseRefresh)
                 return new(HttpStatusCode.Unauthorized);
             if (path is "/auth/login" or "/auth/refresh")
