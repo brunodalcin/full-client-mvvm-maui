@@ -188,11 +188,12 @@ public sealed class HttpClientHubApi(IHttpClientFactory httpClients, ITokenStore
             if (!ReferenceEquals(_session, stale))
                 return _session ?? throw SessionEnded();
 
-            return await StartSessionAsync("auth/refresh", new RefreshRequest(stale.RefreshToken), cancellationToken);
+            return await StartSessionAsync("auth/refresh", new RefreshRequest(stale.RefreshToken), cancellationToken, stale);
         }
         catch (ApiException exception) when (exception.Failure == ApiFailure.SessionEnded)
         {
-            await ForgetSessionAsync();
+            if (ReferenceEquals(_session, stale))
+                await ForgetSessionAsync();
             throw;
         }
         finally
@@ -201,13 +202,18 @@ public sealed class HttpClientHubApi(IHttpClientFactory httpClients, ITokenStore
         }
     }
 
-    private async Task<SessionResponse> StartSessionAsync(string url, object body, CancellationToken cancellationToken)
+    /// <param name="replaces">The session being renewed. If the user signs out before the answer, it is dropped.</param>
+    private async Task<SessionResponse> StartSessionAsync(
+        string url, object body, CancellationToken cancellationToken, SessionResponse? replaces = null)
     {
         using var response = await SendOnceAsync(() => JsonRequest(HttpMethod.Post, url, body), null, cancellationToken);
         if (!response.IsSuccessStatusCode)
             throw await ToExceptionAsync(response, cancellationToken);
 
         var session = await ReadAsync<SessionResponse>(response, cancellationToken);
+        if (replaces is not null && !ReferenceEquals(_session, replaces))
+            throw SessionEnded();
+
         _session = session;
         await tokens.WriteAsync(session.RefreshToken);
         return session;
@@ -256,6 +262,7 @@ public sealed class HttpClientHubApi(IHttpClientFactory httpClients, ITokenStore
                 ApiFailure.Validation,
                 "Check the highlighted fields.",
                 fieldErrors: errors.ToDictionary(e => e.Key, e => e.Value[0], StringComparer.OrdinalIgnoreCase)),
+            HttpStatusCode.TooManyRequests => new(ApiFailure.Unexpected, "Too many attempts. Wait a minute and try again."),
             HttpStatusCode.RequestEntityTooLarge => new(ApiFailure.Unexpected, "The file is too large."),
             _ => Unexpected(),
         };
